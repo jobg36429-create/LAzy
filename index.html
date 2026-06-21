@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demilade — AI Agent Builder & Web Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy: #0B1E33;
+    --panel: #102943;
+    --panel-line: #1B3A5C;
+    --grid-line: rgba(111,168,201,0.14);
+    --cyan: #6FA8C9;
+    --paper: #EDEFF2;
+    --slate: #92A7BC;
+    --amber: #E8A33D;
+    --amber-dim: rgba(232,163,61,0.16);
+    --code-str: #9FD9A8;
+    --code-prop: #C9B8E8;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; }
+  html{ scroll-behavior: smooth; }
+
+  body{
+    background-color: var(--navy);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--paper);
+    font-family: var(--body);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  a{ color: inherit; }
+
+  .wrap{ max-width: 1100px; margin: 0 auto; padding: 0 32px; position: relative; }
+
+  /* ---------- Scroll progress ---------- */
+  .progress-bar{
+    position: fixed; top:0; left:0; height: 3px; width:0%;
+    background: var(--amber); z-index: 200; transition: width 0.1s linear;
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11,30,51,0.86);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--panel-line);
+  }
+  .topbar .wrap{ display:flex; align-items:center; justify-content: space-between; height: 64px; }
+  .brand{ font-family: var(--display); font-weight: 700; font-size: 1.05rem; letter-spacing: 0.04em; }
+  .brand small{
+    display:block; font-family: var(--mono); font-weight: 400; font-size: 0.62rem;
+    letter-spacing: 0.12em; color: var(--cyan); margin-top: 1px;
+  }
+  nav{ display:flex; gap: 26px; }
+  nav a{
+    font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em; color: var(--slate);
+    text-decoration:none; text-transform: uppercase; transition: color 0.2s ease;
+    padding-bottom: 4px; border-bottom: 1px solid transparent;
+  }
+  nav a:hover, nav a:focus-visible{ color: var(--amber); }
+  nav a.active{ color: var(--amber); border-bottom-color: var(--amber); }
+
+  /* ---------- Fig label ---------- */
+  .fig{
+    font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.14em; color: var(--amber);
+    text-transform: uppercase; display:flex; align-items:center; gap: 10px; margin-bottom: 18px;
+  }
+  .fig::before{ content:""; width: 22px; height: 1px; background: var(--amber); }
+
+  /* ---------- Panel (blueprint frame) ---------- */
+  .panel{
+    position: relative; border: 1px solid var(--panel-line);
+    background: linear-gradient(180deg, rgba(16,41,67,0.55), rgba(16,41,67,0.25));
+    padding: 44px;
+  }
+  .panel::before, .panel::after{
+    content:""; position:absolute; width: 16px; height: 16px; border: 1px solid var(--cyan); opacity: 0.65;
+  }
+  .panel::before{ top:-1px; left:-1px; border-right:none; border-bottom:none; }
+  .panel::after{ bottom:-1px; right:-1px; border-left:none; border-top:none; }
+
+  section{ padding: 96px 0; }
+  section + section{ border-top: 1px solid var(--panel-line); }
+  h1,h2,h3{ font-family: var(--display); }
+
+  /* ---------- Reveal-on-scroll (progressive enhancement) ---------- */
+  html.js .reveal{ opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  html.js .reveal.in-view{ opacity: 1; transform: translateY(0); }
+
+  /* ---------- Hero ---------- */
+  .hero{ padding-top: 72px; position: relative; overflow: hidden; }
+  #netCanvas{ position:absolute; inset:0; width:100%; height:100%; opacity:0.6; pointer-events:none; }
+  .hero .wrap{ z-index: 1; }
+  .hero .grid{ display:grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items:center; }
+  .hero h1{ font-size: clamp(2.6rem, 5vw, 4.2rem); line-height: 1.04; font-weight: 700; letter-spacing: -0.01em; }
+  .hero h1 .accent{ color: var(--amber); }
+  .role-line{
+    font-family: var(--mono); font-size: 0.95rem; color: var(--cyan); margin-top: 18px;
+    display:flex; align-items:center; gap: 8px; min-height: 1.4em;
+  }
+  .role-line .cursor{ display:inline-block; width: 8px; height: 16px; background: var(--amber); animation: blink 1s step-end infinite; }
+  html.js .role-line .cursor{ animation: blink 1s step-end infinite; }
+  @keyframes blink{ 50%{ opacity: 0; } }
+  .hero p.lede{ margin-top: 18px; font-size: 1.08rem; color: var(--slate); max-width: 480px; }
+  .cta-row{ display:flex; gap: 16px; margin-top: 34px; flex-wrap: wrap; }
+  .btn{
+    font-family: var(--mono); font-size: 0.82rem; letter-spacing: 0.04em; text-decoration: none;
+    padding: 13px 24px; border: 1px solid var(--amber); color: var(--navy); background: var(--amber);
+    transition: transform 0.15s ease, box-shadow 0.15s ease; display:inline-block; cursor: pointer;
+  }
+  .btn:hover{ transform: translateY(-2px); box-shadow: 0 6px 18px var(--amber-dim); }
+  .btn.ghost{ background: transparent; color: var(--paper); border-color: var(--panel-line); }
+  .btn.ghost:hover{ border-color: var(--cyan); box-shadow: none; transform: none; }
+
+  .diagram{ width: 100%; height: auto; position: relative; z-index: 1; }
+  .diagram text{ font-family: var(--mono); fill: var(--slate); font-size: 11px; letter-spacing: 0.04em; }
+  .diagram .node-label{ fill: var(--paper); font-size: 12px; }
+  .diagram .node{ fill: var(--panel); stroke: var(--cyan); stroke-width: 1.2; }
+  .diagram .node.active{ stroke: var(--amber); }
+  .diagram .edge{ stroke: var(--panel-line); stroke-width: 1.5; fill:none; }
+  .diagram .pulse{ fill: var(--amber); filter: drop-shadow(0 0 6px var(--amber)); }
+
+  /* ---------- Demo agent ---------- */
+  .demo-grid{ display:grid; grid-template-columns: 0.85fr 1.4fr; gap: 48px; align-items: flex-start; }
+  .demo-grid h2{ font-size: 1.9rem; margin-bottom: 14px; }
+  .demo-grid p{ color: var(--slate); }
+  .chat-window{
+    display:flex; flex-direction:column; gap:12px; max-height: 320px; overflow-y:auto;
+    padding: 4px 4px 4px 0; margin-bottom: 18px;
+  }
+  .msg{ max-width:84%; padding:10px 14px; font-size:0.9rem; border-radius:2px; }
+  .msg.agent{ align-self:flex-start; background: rgba(111,168,201,0.08); border:1px solid var(--panel-line); }
+  .msg.user{ align-self:flex-end; background: var(--amber-dim); border:1px solid var(--amber); }
+  .msg.typing{ font-family: var(--mono); color: var(--slate); font-size:0.82rem; align-self:flex-start; }
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 16px; }
+  .chip{
+    font-family: var(--mono); font-size: 0.74rem; border:1px solid var(--panel-line); background:transparent;
+    color: var(--cyan); padding: 7px 12px; cursor:pointer; transition: border-color .15s ease, color .15s ease;
+  }
+  .chip:hover, .chip:focus-visible{ border-color: var(--cyan); color: var(--paper); }
+  .demo-input-row{ display:flex; gap:10px; }
+  .demo-input-row input{
+    flex:1; background: rgba(255,255,255,0.02); border:1px solid var(--panel-line); color: var(--paper);
+    font-family: var(--body); padding: 11px 14px; font-size: 0.92rem;
+  }
+  .demo-input-row input:focus-visible{ outline: 2px solid var(--amber); }
+  .demo-input-row button{
+    font-family: var(--mono); background: var(--amber); border:1px solid var(--amber); color: var(--navy);
+    padding: 0 22px; cursor:pointer; font-size: 0.82rem;
+  }
+  .demo-note{ font-family: var(--mono); font-size: 0.7rem; color: var(--slate); margin-top: 14px; letter-spacing: 0.03em; }
+
+  /* ---------- About ---------- */
+  .about .grid{ display:grid; grid-template-columns: 0.9fr 1.6fr; gap: 48px; }
+  .about h2{ font-size: 1.9rem; margin-bottom: 6px; }
+  .about .role{ font-family: var(--mono); color: var(--cyan); font-size: 0.85rem; margin-bottom: 22px; display:block; }
+  .about p{ color: var(--slate); margin-bottom: 16px; }
+  .about p strong{ color: var(--paper); font-weight: 500; }
+  .avatar-wrap{ display:flex; justify-content:center; padding: 8px 0 28px; }
+  .avatar-fill{ fill: var(--panel); stroke: var(--cyan); stroke-width: 1.2; }
+  .avatar-stroke{ stroke: var(--cyan); fill:none; stroke-width: 1.3; }
+  .avatar-via{ fill: var(--navy); stroke: var(--cyan); stroke-width: 1.1; }
+  .avatar-accent{ fill: var(--amber); }
+  .stat-block{ display:flex; flex-direction:column; gap: 22px; }
+  .stat{ border-left: 1px solid var(--panel-line); padding-left: 16px; }
+  .stat .num{ font-family: var(--display); font-size: 1.8rem; color: var(--amber); display:block; }
+  .stat .label{ font-family: var(--mono); font-size: 0.74rem; color: var(--slate); letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* ---------- Stack ---------- */
+  .stack h2{ font-size: 1.9rem; margin-bottom: 36px; }
+  .stack-grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .stack-col h3{
+    font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--panel-line);
+  }
+  .tags{ display:flex; flex-wrap: wrap; gap: 8px; }
+  .tag{
+    font-family: var(--mono); font-size: 0.76rem; color: var(--paper); border: 1px solid var(--panel-line);
+    padding: 6px 11px; background: rgba(255,255,255,0.02);
+  }
+
+  /* ---------- Code panel ---------- */
+  .code-panel{ background:#081522; border:1px solid var(--panel-line); margin-top: 40px; overflow:hidden; }
+  .code-head{
+    display:flex; justify-content:space-between; align-items:center; padding: 10px 16px;
+    border-bottom: 1px solid var(--panel-line); font-family: var(--mono); font-size: 0.72rem;
+    color: var(--slate); letter-spacing: 0.06em;
+  }
+  .code-head button{
+    background:transparent; border:1px solid var(--panel-line); color: var(--slate); font-family: var(--mono);
+    font-size: 0.68rem; padding: 5px 11px; cursor:pointer; transition: color .15s ease, border-color .15s ease;
+  }
+  .code-head button:hover{ color: var(--amber); border-color: var(--amber); }
+  pre.code{ margin:0; padding: 22px; font-family: var(--mono); font-size: 0.84rem; line-height: 1.7; overflow-x:auto; color: var(--paper); }
+  .tok-kw{ color: var(--amber); }
+  .tok-fn{ color: var(--cyan); }
+  .tok-str{ color: var(--code-str); }
+  .tok-com{ color: var(--slate); font-style: italic; }
+  .tok-prop{ color: var(--code-prop); }
+
+  /* ---------- Work ---------- */
+  .work h2{ font-size: 1.9rem; margin-bottom: 10px; }
+  .work > .wrap > p.note{ color: var(--slate); margin-bottom: 28px; max-width: 560px; }
+  .filter-row{ display:flex; gap: 10px; margin-bottom: 36px; }
+  .filter-btn{
+    font-family: var(--mono); font-size: 0.76rem; letter-spacing: 0.05em; background:transparent;
+    border: 1px solid var(--panel-line); color: var(--slate); padding: 8px 16px; cursor:pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .filter-btn.active{ border-color: var(--amber); color: var(--amber); }
+  .filter-btn:hover{ color: var(--paper); border-color: var(--cyan); }
+  .projects{ display:flex; flex-direction:column; gap: 24px; }
+  .project{
+    display:grid; grid-template-columns: 90px 1fr auto; gap: 28px; align-items: start;
+    padding: 30px 0; border-top: 1px solid var(--panel-line); transition: padding-left 0.2s ease;
+  }
+  .project:first-of-type{ border-top: none; }
+  .project:hover{ padding-left: 8px; }
+  .project.hidden{ display:none; }
+  .project .pid{ font-family: var(--mono); color: var(--amber); font-size: 0.82rem; letter-spacing: 0.05em; }
+  .project h3{ font-size: 1.25rem; margin-bottom: 8px; }
+  .project p{ color: var(--slate); font-size: 0.95rem; max-width: 540px; }
+  .project .tags{ margin-top: 12px; }
+  .project .tag{ font-size: 0.7rem; padding: 4px 9px; }
+  .project .arrow{ font-family: var(--mono); color: var(--slate); font-size: 0.85rem; align-self:center; }
+
+  /* ---------- Contact ---------- */
+  .contact h2{ font-size: 2.2rem; margin-bottom: 14px; }
+  .contact p.lede{ color: var(--slate); max-width: 500px; margin-bottom: 36px; }
+  .signature-row{
+    display:flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 24px;
+    margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--panel-line);
+  }
+  .meta-list{ display:flex; gap: 32px; flex-wrap: wrap; }
+  .meta-list div{ font-family: var(--mono); font-size: 0.82rem; }
+  .meta-list .label{ color: var(--slate); display:block; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+
+  footer{ padding: 36px 0 48px; text-align:center; }
+  footer p{ font-family: var(--mono); font-size: 0.72rem; color: var(--slate); letter-spacing: 0.04em; }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position: fixed; bottom: 28px; right: 28px; background: var(--amber); color: var(--navy);
+    font-family: var(--mono); font-size: 0.82rem; padding: 12px 20px; opacity:0; transform: translateY(10px);
+    transition: opacity .25s ease, transform .25s ease; z-index: 300; pointer-events:none;
+  }
+  .toast.show{ opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 800px){
+    .hero .grid, .about .grid, .stack-grid, .demo-grid{ grid-template-columns: 1fr; }
+    .project{ grid-template-columns: 1fr; }
+    .project .arrow{ display:none; }
+    nav{ display:none; }
+    .panel{ padding: 28px; }
+    section{ padding: 64px 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+
+  :focus-visible{ outline: 2px solid var(--amber); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">DEMILADE<small>AGENT BUILDER &middot; WEB DEVELOPER</small></div>
+    <nav>
+      <a href="#demo">Demo</a>
+      <a href="#about">Profile</a>
+      <a href="#stack">Stack</a>
+      <a href="#work">Work</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="netCanvas" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <div class="fig">FIG. 00 — OVERVIEW</div>
+        <h1>I build AI agents,<br>then I build the <span class="accent">product</span><br>around them.</h1>
+        <div class="role-line"><span id="roleText">AI Agent Builder</span><span class="cursor" aria-hidden="true"></span></div>
+        <p class="lede">Demilade — I design autonomous agents and ship the web apps, dashboards, and interfaces that put them to work. End to end: reasoning loop to production UI.</p>
+        <div class="cta-row">
+          <a href="#work" class="btn">View the work →</a>
+          <a href="#contact" class="btn ghost">Get in touch</a>
+        </div>
+      </div>
+      <div>
+        <svg class="diagram" viewBox="0 0 420 260" role="img" aria-label="Diagram of an AI agent pipeline: input flows through reasoning to tools and out to a finished result.">
+          <line class="edge" x1="55" y1="60" x2="55" y2="200"/>
+          <line class="edge" x1="55" y1="60" x2="180" y2="60"/>
+          <line class="edge" x1="55" y1="200" x2="180" y2="200"/>
+          <line class="edge" x1="180" y1="60" x2="180" y2="130"/>
+          <line class="edge" x1="180" y1="200" x2="180" y2="130"/>
+          <line class="edge" x1="180" y1="130" x2="300" y2="130"/>
+          <line class="edge" x1="300" y1="130" x2="370" y2="130"/>
+
+          <rect class="node" x="15" y="40" width="80" height="40" rx="2"/>
+          <text class="node-label" x="55" y="64" text-anchor="middle">INPUT</text>
+
+          <rect class="node" x="15" y="180" width="80" height="40" rx="2"/>
+          <text class="node-label" x="55" y="204" text-anchor="middle">TOOLS</text>
+
+          <rect class="node active" x="140" y="110" width="80" height="40" rx="2"/>
+          <text class="node-label" x="180" y="134" text-anchor="middle">AGENT</text>
+
+          <rect class="node" x="320" y="110" width="80" height="40" rx="2"/>
+          <text class="node-label" x="360" y="134" text-anchor="middle">RESULT</text>
+
+          <text x="55" y="30" text-anchor="middle">USER REQUEST</text>
+          <text x="180" y="100" text-anchor="middle">REASONING LOOP</text>
+          <text x="55" y="234" text-anchor="middle">API / DATA</text>
+          <text x="360" y="100" text-anchor="middle">SHIPPED</text>
+
+          <circle class="pulse" r="3.5">
+            <animateMotion dur="3.6s" repeatCount="indefinite"
+              path="M 55,60 L 55,200 L 180,200 L 180,130 L 300,130 L 370,130"/>
+          </circle>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="fig">FIG. 01 — LIVE DEMO</div>
+    <div class="demo-grid">
+      <div>
+        <h2>Ask my agent</h2>
+        <p>A tiny rule-based agent, built for this page, that answers questions about how Demilade works. Try a suggestion or type your own question.</p>
+      </div>
+      <div class="panel reveal">
+        <div class="chat-window" id="chatWindow" aria-live="polite">
+          <div class="msg agent">Hi — I'm a small demo agent. Ask me what Demilade does, what stack he uses, or how to reach him.</div>
+        </div>
+        <div class="chips" id="chipRow">
+          <button class="chip" type="button">What do you do?</button>
+          <button class="chip" type="button">What's your stack?</button>
+          <button class="chip" type="button">Are you available for hire?</button>
+          <button class="chip" type="button">How do I reach you?</button>
+        </div>
+        <form class="demo-input-row" id="demoForm">
+          <label for="demoInput" class="sr-only" style="position:absolute;left:-9999px;">Ask the demo agent a question</label>
+          <input id="demoInput" type="text" placeholder="Ask about the work, the stack, or availability…" autocomplete="off">
+          <button type="submit">Send</button>
+        </form>
+        <p class="demo-note">★ Scripted demo, not a live model call — for real answers, email Demilade directly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="about" class="about">
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <div class="fig">FIG. 02 — PROFILE</div>
+        <h2>Demilade</h2>
+        <span class="role">AI Agent Builder / Full-Stack Web Developer</span>
+        <div class="avatar-wrap reveal">
+          <svg width="170" height="187" viewBox="0 0 200 220" role="img" aria-label="Abstract circuit-styled illustration standing in for a profile portrait">
+            <circle class="avatar-fill" cx="100" cy="86" r="58"/>
+            <path class="avatar-stroke" d="M30,214 Q100,150 170,214"/>
+            <path class="avatar-stroke" d="M55,68 L80,68 L80,48 L122,48 L122,74 L146,74"/>
+            <path class="avatar-stroke" d="M58,112 L96,112 L96,132 L142,132"/>
+            <path class="avatar-stroke" d="M100,26 L100,42"/>
+            <circle class="avatar-accent" cx="100" cy="22" r="4"/>
+            <circle class="avatar-via" cx="80" cy="48" r="3"/>
+            <circle class="avatar-via" cx="122" cy="74" r="3"/>
+            <circle class="avatar-via" cx="96" cy="132" r="3"/>
+          </svg>
+        </div>
+        <div class="stat-block">
+          <div class="stat"><span class="num">02</span><span class="label">Disciplines, one workflow</span></div>
+          <div class="stat"><span class="num">∞</span><span class="label">Iterations until it's right</span></div>
+        </div>
+      </div>
+      <div class="panel reveal">
+        <p>I work at the point where <strong>AI agents stop being a demo and start being a product.</strong> That means designing the reasoning and tool-use behind an agent, and just as importantly, the interface a real person actually uses to trust and run it.</p>
+        <p>On the agent side: prompt and tool design, memory and state, evaluation, and knowing when an agent should ask for help instead of guessing.</p>
+        <p>On the web side: React and modern front ends, APIs, and the plumbing that turns an agent from a script into something deployed and reliable.</p>
+        <p>The illustration, the live demo agent above, and the code sample below were all built directly into this page — swap in your own photo, projects, and links wherever you'd like.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="stack" class="stack">
+  <div class="wrap">
+    <div class="fig">FIG. 03 — STACK</div>
+    <h2>What I build with</h2>
+    <div class="stack-grid">
+      <div class="stack-col reveal">
+        <h3>Agent Engineering</h3>
+        <div class="tags">
+          <span class="tag">Claude / GPT APIs</span>
+          <span class="tag">Tool use</span>
+          <span class="tag">RAG</span>
+          <span class="tag">Agent orchestration</span>
+          <span class="tag">Prompt design</span>
+          <span class="tag">Evals</span>
+        </div>
+      </div>
+      <div class="stack-col reveal">
+        <h3>Frontend</h3>
+        <div class="tags">
+          <span class="tag">React</span>
+          <span class="tag">Next.js</span>
+          <span class="tag">TypeScript</span>
+          <span class="tag">Tailwind</span>
+          <span class="tag">Figma → code</span>
+        </div>
+      </div>
+      <div class="stack-col reveal">
+        <h3>Backend &amp; Infra</h3>
+        <div class="tags">
+          <span class="tag">Node.js</span>
+          <span class="tag">PostgreSQL</span>
+          <span class="tag">REST / Webhooks</span>
+          <span class="tag">Vector DBs</span>
+          <span class="tag">CI/CD</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-panel reveal">
+      <div class="code-head">
+        <span>support-agent.ts — sample</span>
+        <button type="button" id="copyCodeBtn">Copy</button>
+      </div>
+      <pre class="code" id="codeBlock"><span class="tok-kw">const</span> supportAgent = <span class="tok-fn">defineAgent</span>({
+  <span class="tok-prop">name</span>: <span class="tok-str">"support-inbox-agent"</span>,
+  <span class="tok-prop">model</span>: <span class="tok-str">"claude-sonnet-4-6"</span>,
+  <span class="tok-prop">tools</span>: [searchDocs, draftReply, escalate],
+  <span class="tok-prop">instructions</span>: <span class="tok-str">`
+    Read each ticket. Pull the most relevant docs.
+    Draft a reply in the user's tone. If confidence
+    is low, escalate to a human instead of guessing.
+  `</span>,
+});
+
+<span class="tok-com">// runs per incoming ticket</span>
+<span class="tok-kw">await</span> supportAgent.<span class="tok-fn">run</span>(ticket);</pre>
+    </div>
+  </div>
+</section>
+
+<section id="work" class="work">
+  <div class="wrap">
+    <div class="fig">FIG. 04 — SELECTED WORK</div>
+    <h2>Recent builds</h2>
+    <p class="note">Sample entries below — replace with your real projects, links, and outcomes.</p>
+    <div class="filter-row" id="filterRow">
+      <button class="filter-btn active" type="button" data-filter="all">All</button>
+      <button class="filter-btn" type="button" data-filter="agents">Agents</button>
+      <button class="filter-btn" type="button" data-filter="web">Web Apps</button>
+    </div>
+    <div class="projects">
+      <div class="project reveal" data-cat="agents">
+        <div class="pid">P.01</div>
+        <div>
+          <h3>Support Inbox Agent</h3>
+          <p>An agent that reads incoming support tickets, pulls relevant docs, drafts a reply, and escalates anything it isn't confident about instead of guessing.</p>
+          <div class="tags">
+            <span class="tag">Claude API</span>
+            <span class="tag">RAG</span>
+            <span class="tag">Next.js dashboard</span>
+          </div>
+        </div>
+        <div class="arrow">view →</div>
+      </div>
+      <div class="project reveal" data-cat="agents">
+        <div class="pid">P.02</div>
+        <div>
+          <h3>DocuFlow — Document Q&amp;A</h3>
+          <p>Upload a pile of contracts or reports; ask questions in plain language and get answers with citations back to the exact source page.</p>
+          <div class="tags">
+            <span class="tag">Vector search</span>
+            <span class="tag">React</span>
+            <span class="tag">Node API</span>
+          </div>
+        </div>
+        <div class="arrow">view →</div>
+      </div>
+      <div class="project reveal" data-cat="web">
+        <div class="pid">P.03</div>
+        <div>
+          <h3>Ops Control Panel</h3>
+          <p>A live dashboard that lets a non-technical team watch what their agents are doing, approve risky actions, and step in when needed.</p>
+          <div class="tags">
+            <span class="tag">TypeScript</span>
+            <span class="tag">Webhooks</span>
+            <span class="tag">PostgreSQL</span>
+          </div>
+        </div>
+        <div class="arrow">view →</div>
+      </div>
+      <div class="project reveal" data-cat="web">
+        <div class="pid">P.04</div>
+        <div>
+          <h3>Booking &amp; Scheduling App</h3>
+          <p>A client-facing scheduling app with calendar sync and payments — straightforward product engineering, no agent involved.</p>
+          <div class="tags">
+            <span class="tag">React</span>
+            <span class="tag">Stripe</span>
+            <span class="tag">Calendar API</span>
+          </div>
+        </div>
+        <div class="arrow">view →</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="contact">
+  <div class="wrap">
+    <div class="fig">FIG. 05 — CONTACT</div>
+    <h2>Let's build something that works.</h2>
+    <p class="lede">Open to freelance builds, full-time roles, and anything in between agent design and shipped product.</p>
+    <div class="cta-row">
+      <a href="mailto:demilade@example.com" class="btn">Email me →</a>
+      <button class="btn ghost" type="button" id="copyEmailBtn">Copy email</button>
+    </div>
+
+    <div class="signature-row reveal">
+      <div class="meta-list">
+        <div><span class="label">Email</span>demilade@example.com</div>
+        <div><span class="label">GitHub</span>github.com/demilade</div>
+        <div><span class="label">LinkedIn</span>linkedin.com/in/demilade</div>
+      </div>
+      <div class="meta-list">
+        <div><span class="label">Based in</span>Lagos, NG</div>
+        <div><span class="label">Status</span>Open to work</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>DEMILADE — AGENT BUILDER / WEB DEVELOPER — © 2026</p>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Scroll progress bar ---------- */
+  var progressBar = document.getElementById('progressBar');
+  function updateProgress(){
+    var scrollTop = window.scrollY;
+    var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    if(progressBar) progressBar.style.width = pct + '%';
+  }
+  window.addEventListener('scroll', updateProgress, {passive:true});
+  updateProgress();
+
+  /* ---------- Reveal on scroll ---------- */
+  if('IntersectionObserver' in window){
+    var revealObs = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          entry.target.classList.add('in-view');
+          revealObs.unobserve(entry.target);
+        }
+      });
+    }, {threshold: 0.15});
+    document.querySelectorAll('.reveal').forEach(function(el){ revealObs.observe(el); });
+
+    /* ---------- Active nav link ---------- */
+    var navLinks = document.querySelectorAll('nav a');
+    var navObs = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          navLinks.forEach(function(l){ l.classList.remove('active'); });
+          var link = document.querySelector('nav a[href="#' + entry.target.id + '"]');
+          if(link) link.classList.add('active');
+        }
+      });
+    }, {rootMargin: '-40% 0px -55% 0px'});
+    document.querySelectorAll('section[id]').forEach(function(s){ navObs.observe(s); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in-view'); });
+  }
+
+  /* ---------- Rotating role line ---------- */
+  var roles = ['AI Agent Builder', 'Web Developer', 'Problem Solver'];
+  var roleEl = document.getElementById('roleText');
+  if(roleEl && !reduced){
+    var ri = 0;
+    setInterval(function(){
+      ri = (ri + 1) % roles.length;
+      roleEl.textContent = roles[ri];
+    }, 2600);
+  }
+
+  /* ---------- Network canvas background ---------- */
+  function initNetwork(){
+    var canvas = document.getElementById('netCanvas');
+    if(!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var w, h, nodes;
+
+    function resize(){
+      var rect = canvas.parentElement.getBoundingClientRect();
+      w = canvas.width = rect.width;
+      h = canvas.height = rect.height;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    var COUNT = 26, MAX_DIST = 130;
+    nodes = [];
+    for(var i = 0; i < COUNT; i++){
+      nodes.push({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25
+      });
+    }
+
+    function draw(){
+      ctx.clearRect(0, 0, w, h);
+      nodes.forEach(function(n){
+        n.x += n.vx; n.y += n.vy;
+        if(n.x < 0 || n.x > w) n.vx *= -1;
+        if(n.y < 0 || n.y > h) n.vy *= -1;
+      });
+      for(var i = 0; i < nodes.length; i++){
+        for(var j = i + 1; j < nodes.length; j++){
+          var a = nodes[i], b = nodes[j];
+          var d = Math.hypot(a.x - b.x, a.y - b.y);
+          if(d < MAX_DIST){
+            ctx.strokeStyle = 'rgba(111,168,201,' + (0.16 * (1 - d / MAX_DIST)) + ')';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+      }
+      nodes.forEach(function(n){
+        ctx.fillStyle = 'rgba(232,163,61,0.55)';
+        ctx.beginPath(); ctx.arc(n.x, n.y, 1.6, 0, Math.PI * 2); ctx.fill();
+      });
+      if(!reduced) requestAnimationFrame(draw);
+    }
+    draw();
+  }
+  initNetwork();
+
+  /* ---------- Toast helper ---------- */
+  var toast = document.getElementById('toast');
+  var toastTimer;
+  function showToast(msg){
+    if(!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 2200);
+  }
+
+  function copyText(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        showToast('Copied to clipboard');
+      }).catch(function(){
+        showToast('Copy failed — ' + text);
+      });
+    } else {
+      showToast('Copy failed — ' + text);
+    }
+  }
+
+  var copyEmailBtn = document.getElementById('copyEmailBtn');
+  if(copyEmailBtn) copyEmailBtn.addEventListener('click', function(){ copyText('demilade@example.com'); });
+
+  var copyCodeBtn = document.getElementById('copyCodeBtn');
+  var codeBlock = document.getElementById('codeBlock');
+  if(copyCodeBtn && codeBlock) copyCodeBtn.addEventListener('click', function(){ copyText(codeBlock.innerText); });
+
+  /* ---------- Project filter ---------- */
+  document.querySelectorAll('.filter-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.filter-btn').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      var f = btn.getAttribute('data-filter');
+      document.querySelectorAll('.project').forEach(function(p){
+        var show = f === 'all' || p.getAttribute('data-cat') === f;
+        p.classList.toggle('hidden', !show);
+      });
+    });
+  });
+
+  /* ---------- Demo agent ---------- */
+  var responses = [
+    { keywords: ['stack','tech','technology','tools','framework'], reply: "Mostly Claude and GPT APIs with RAG for the agent side, then React, Next.js, and Node for the product side. Full list is in the Stack section above." },
+    { keywords: ['what','do','about','agent','build','work'], reply: "I design AI agents — the reasoning and tool-use behind them — and then build the actual product around them: dashboards, APIs, the works." },
+    { keywords: ['contact','email','reach','talk','message'], reply: "Best way is email — demilade@example.com — or the Email me button in the Contact section below." },
+    { keywords: ['available','hire','freelance','job','open'], reply: "Yes — open to freelance work and full-time roles right now. Tell me a bit about the project and I'll follow up." },
+    { keywords: ['project','example','portfolio','show','case'], reply: "Check the Selected Work section — a support-ticket agent, a document Q&A tool, and a couple of dashboards." }
+  ];
+  var fallback = "Good question — for anything specific, the fastest answer is straight from Demilade: demilade@example.com.";
+
+  function getReply(input){
+    var lower = input.toLowerCase();
+    for(var i = 0; i < responses.length; i++){
+      if(responses[i].keywords.some(function(k){ return lower.indexOf(k) !== -1; })) return responses[i].reply;
+    }
+    return fallback;
+  }
+
+  var chatWindow = document.getElementById('chatWindow');
+  function addMessage(text, sender){
+    var div = document.createElement('div');
+    div.className = 'msg ' + sender;
+    div.textContent = text;
+    chatWindow.appendChild(div);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+    return div;
+  }
+
+  function handleSend(text){
+    text = text.trim();
+    if(!text) return;
+    addMessage(text, 'user');
+    var typingEl = document.createElement('div');
+    typingEl.className = 'msg typing';
+    typingEl.textContent = 'agent is typing…';
+    chatWindow.appendChild(typingEl);
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+    setTimeout(function(){
+      typingEl.remove();
+      addMessage(getReply(text), 'agent');
+    }, 600 + Math.random() * 500);
+  }
+
+  document.querySelectorAll('.chip').forEach(function(chip){
+    chip.addEventListener('click', function(){ handleSend(chip.textContent); });
+  });
+
+  var demoForm = document.getElementById('demoForm');
+  var demoInput = document.getElementById('demoInput');
+  if(demoForm){
+    demoForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      handleSend(demoInput.value);
+      demoInput.value = '';
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
